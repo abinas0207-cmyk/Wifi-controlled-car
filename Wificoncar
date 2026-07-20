@@ -1,0 +1,122 @@
+#include <WiFi.h>
+
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+WiFiServer server(80);
+
+// L298N Pins
+#define ENA 22
+#define IN1 18
+#define IN2 19
+#define IN3 21
+#define IN4 23
+#define ENB 5
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  // Full speed
+  digitalWrite(ENA, HIGH);
+  digitalWrite(ENB, HIGH);
+
+  WiFi.begin(ssid, password);
+
+  Serial.print("Connecting");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println();
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  server.begin();
+}
+
+void loop() {
+
+  WiFiClient client = server.available();
+
+  if (!client)
+    return;
+
+  String req = client.readStringUntil('\r');
+  client.flush();
+
+  if (req.indexOf("/F") != -1)
+    forward();
+
+  else if (req.indexOf("/B") != -1)
+    backward();
+
+  else if (req.indexOf("/L") != -1)
+    left();
+
+  else if (req.indexOf("/R") != -1)
+    right();
+
+  else if (req.indexOf("/S") != -1)
+    stopRobot();
+
+  client.println("HTTP/1.1 200 OK");
+  client.println("Content-Type:text/html");
+  client.println();
+
+  client.println("<html><body style='text-align:center;'>");
+  client.println("<h2>ESP32 Robot</h2>");
+  client.println("<a href='/F'><button>Forward</button></a><br><br>");
+  client.println("<a href='/L'><button>Left</button></a>");
+  client.println("<a href='/S'><button>Stop</button></a>");
+  client.println("<a href='/R'><button>Right</button></a><br><br>");
+  client.println("<a href='/B'><button>Backward</button></a>");
+  client.println("</body></html>");
+
+  client.stop();
+}
+
+void forward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void backward() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void left() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void right() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void stopRobot() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
